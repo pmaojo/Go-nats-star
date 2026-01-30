@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  nats:
+    image: nats:latest
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+
+  ingress:
+    build: .
+    command: ["/app/ingress"]
+    ports:
+      - "8080:8080"
+    depends_on:
+      - nats
+    environment:
+      - NATS_URL=nats://nats:4222
+
+  worker-inbound:
+    build: .
+    command: ["/app/worker_inbound"]
+    depends_on:
+      - nats
+    environment:
+      - NATS_URL=nats://nats:4222
+
+  dispatcher:
+    build: .
+    command: ["/app/dispatcher"]
+    ports:
+      - "8081:8081"
+    depends_on:
+      - nats
+    environment:
+      - NATS_URL=nats://nats:4222
+
+  worker-recovery:
+    build: .
+    command: ["/app/worker_recovery"]
+    depends_on:
+      - nats
+    environment:
+      - NATS_URL=nats://nats:4222
