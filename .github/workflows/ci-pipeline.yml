@@ -29,10 +29,10 @@ jobs:
       run: |
         wget https://github.com/nats-io/nats-server/releases/download/v2.10.4/nats-server-v2.10.4-linux-amd64.tar.gz
         tar -xzf nats-server-v2.10.4-linux-amd64.tar.gz
-        sudo mv nats-server-v2.10.4-linux-amd64/nats-server /usr/local/bin
+        echo "$PWD/nats-server-v2.10.4-linux-amd64" >> $GITHUB_PATH
 
     - name: Run nats-server
-      run: nohup nats-server > nats-server.log 2>&1 &
+      run: nohup $PWD/nats-server-v2.10.4-linux-amd64/nats-server > nats-server.log 2>&1 &
 
     - name: Test
       run: go test -v ./...
