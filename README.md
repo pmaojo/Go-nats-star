@@ -1,73 +1,128 @@
-# go-starter
+# WhatsApp Go+NATS Architecture
 
-`go-starter` is a public golang starter repo template. 
-It is useful for getting started with a new project. 
+A high-performance, hybrid architecture for WhatsApp messaging using **Go (Golang)** and **NATS JetStream**, generated and managed with the **Kthulu CLI**.
 
+## 🏗 Architecture
 
-## How to use
+This project implements a decoupled microservices architecture designed for high throughput and reliability:
+
+### Inbound Flow (WhatsApp -> You)
+1.  **Ingress Service** (`cmd/ingress`):
+    *   Receives HTTP Webhooks from WhatsApp.
+    *   **Security**: Validates `X-Hub-Signature-256` using `APP_SECRET`.
+    *   **Performance**: Publishes raw payload to NATS `whatsapp.inbound` stream and returns `200 OK` immediately (<50ms).
+2.  **Inbound Worker** (`cmd/worker_inbound`):
+    *   Consumes from `whatsapp.inbound`.
+    *   Parses JSON and executes business logic.
+    *   Manually Acks message upon success.
+
+### Outbound Flow (You -> WhatsApp)
+1.  **Dispatcher Service** (`cmd/dispatcher`):
+    *   Exposes internal API for sending messages.
+    *   **Fast Path**: Attempts direct HTTP send via `wapikit`.
+    *   **Resilience**: On transient error (HTTP 429/5xx), publishes to NATS `whatsapp.outbound.retry` stream.
+2.  **Recovery Worker** (`cmd/worker_recovery`):
+    *   Consumes from `whatsapp.outbound.retry`.
+    *   **Backoff**: Implements exponential backoff strategy using NATS `NakWithDelay`.
+    *   Retries sending the message.
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Go 1.24+
+- Docker & Docker Compose
+- NATS Server (if running locally without Docker)
+
+### Running with Docker (Recommended)
+
+The entire stack is dockerized.
 
 ```bash
-gh repo create <name> \
-  --public \
-  --template https://github.com/pavelpascari/go-starter
+docker-compose up --build
 ```
 
-## Features
+This starts:
+- NATS Server (JetStream enabled)
+- Ingress (:8080)
+- Dispatcher (:8081)
+- Inbound Worker
+- Recovery Worker
 
-### Go Development Essentials
-- [x] **Go 1.24.6 module structure** - Modern Go module with latest stable version
-- [x] **Hello World application** - Simple main.go entry point for immediate testing
-- [x] **Essential Go commands** - Configured for build, test, run, and quality checks
+### Running Locally
 
-### Code Quality & Security
-- [x] **GitHub Actions CI/CD Pipeline** - Complete workflow on push/PR to main
-  - [x] **Automated testing** - `go test -v ./...`
-  - [x] **Code vetting** - `go vet` for static analysis
-  - [x] **Staticcheck integration** - Advanced static analysis using [@dominikh](https://github.com/dominikh)'s `dominikh/staticcheck-action`
-  - [x] **Vulnerability scanning** - `govulncheck` with SARIF reports using [@Templum](https://github.com/Templum)'s `Templum/govulncheck-action`
-- [x] **Dependabot security scanning** - Automated dependency updates for `go` and `github-actions`
-- [x] **Claude Code integration** - CLAUDE.md with project-specific guidance and commands
+1.  **Start NATS Server**:
+    ```bash
+    nats-server -js
+    ```
 
-### Development Workflow
-- [x] **Build automation** - `go build -o main .`
-- [x] **Test automation** - Comprehensive test runner configuration
-- [x] **Quality gates** - All CI checks must pass before merge
+2.  **Run Services**:
+    ```bash
+    # Terminal 1: Ingress
+    export NATS_URL=nats://localhost:4222
+    export APP_SECRET=mysecret
+    go run cmd/ingress/main.go
 
-## Post-Template Setup
+    # Terminal 2: Inbound Worker
+    export NATS_URL=nats://localhost:4222
+    go run cmd/worker_inbound/main.go
 
-After using this template, follow these steps to customize for your project:
+    # Terminal 3: Dispatcher
+    export NATS_URL=nats://localhost:4222
+    go run cmd/dispatcher/main.go
 
-### 1. Update Project Identity
+    # Terminal 4: Recovery Worker
+    export NATS_URL=nats://localhost:4222
+    go run cmd/worker_recovery/main.go
+    ```
+
+## 🧪 Testing
+
+Run the integration tests to verify the full flow:
+
 ```bash
-# Replace go-starter with your project name
-find . -name "*.md" -exec sed -i '' 's/go-starter/YOUR_PROJECT_NAME/g' {} \;
-find . -name "*.go" -exec sed -i '' 's/go-starter/YOUR_PROJECT_NAME/g' {} \;
-
-# Update go.mod module name
-go mod edit -module github.com/YOUR_USERNAME/YOUR_PROJECT_NAME
+go test -v ./tests/...
 ```
 
-### 2. Customize Application
-- Replace the "Hello World" code in `main.go` with your application logic
-- Update `CLAUDE.md` with your project-specific instructions
-- Modify this README.md to describe your actual project
+## 🧰 Development Tools (Kthulu)
 
-### 3. Remove Template References
+The **Kthulu CLI** provides advanced runtime and debugging tools:
+
+### Debug Monitor (TUI)
+Monitor HTTP requests, DB queries, and logs in a real-time dashboard (like Laravel Telescope) for any service:
+
 ```bash
-# Remove template-specific content
-git rm -r .github/ISSUE_TEMPLATE/ 2>/dev/null || true
-git rm -r .github/PULL_REQUEST_TEMPLATE/ 2>/dev/null || true
+# Monitor Ingress
+kthulu debug --cmd="go run cmd/ingress/main.go"
 
-# Update README to remove template references
-# (Replace this entire "Post-Template Setup" section with your project documentation)
+# Monitor Dispatcher
+kthulu debug --cmd="go run cmd/dispatcher/main.go"
 ```
 
-### 4. Verify Setup
+### AI Coding Assistant
+Launch the AI-powered TUI for context-aware help:
+
 ```bash
-go mod tidy
-go test -v ./...
-go vet .
-staticcheck ./...
-govulncheck ./...
+kthulu coder
 ```
 
+### Project Status
+View project health and module status:
+
+```bash
+kthulu status
+```
+
+## 🛠 Project Structure
+
+- `cmd/`: Application entrypoints (Microservices).
+- `internal/nats`: NATS infrastructure code (Connection, Streams).
+- `pkg/wapikit`: Mock WhatsApp API library.
+- `docs/`: Documentation (Requirements).
+- `kthulu-plan.yaml`: Kthulu project definition.
+
+## 🏷 Kthulu Framework
+
+This project was scaffolded using the Kthulu CLI. Components are tagged for Kthulu analysis:
+- `// @kthulu:service:*`
+- `// @kthulu:worker:*`
+- `// @kthulu:infrastructure:*`
