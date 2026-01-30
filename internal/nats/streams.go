@@ -1,3 +1,4 @@
+// @kthulu:infrastructure:nats-streams
 package nats
 
 import (
@@ -10,9 +11,9 @@ import (
 )
 
 const (
-	StreamInbound        = "whatsapp_inbound"
-	SubjectInbound       = "whatsapp.inbound"
-	StreamOutboundRetry  = "whatsapp_outbound_retry"
+	StreamInbound       = "whatsapp_inbound"
+	SubjectInbound      = "whatsapp.inbound"
+	StreamOutboundRetry = "whatsapp_outbound_retry"
 	SubjectOutboundRetry = "whatsapp.outbound.retry"
 )
 

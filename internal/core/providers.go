@@ -9,8 +9,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	authCore "whatsapp-arch/internal/modules/auth/core"
-	userCore "whatsapp-arch/internal/modules/user/core"
 )
 
 func CoreRepositoryProviders() fx.Option {
@@ -26,11 +24,6 @@ func NewDatabase() (*gorm.DB, error) {
 		if err != nil {
 			return nil, err
 		}
-
-		// Auto-migrate all domain models
-		if err := db.AutoMigrate(&authCore.Auth{}, &userCore.User{}); err != nil {
-			return nil, fmt.Errorf("auto-migrate failed: %w", err)
-		}
 		return db, nil
 	}
 
@@ -40,11 +33,6 @@ func NewDatabase() (*gorm.DB, error) {
 		db, err := gorm.Open(postgres.Open(url), &gorm.Config{})
 		if err != nil {
 			return nil, fmt.Errorf("failed to connect to postgres: %w", err)
-		}
-
-		// Auto-migrate all domain models
-		if err := db.AutoMigrate(&authCore.Auth{}, &userCore.User{}); err != nil {
-			return nil, fmt.Errorf("auto-migrate failed: %w", err)
 		}
 		return db, nil
 	}
@@ -59,10 +47,6 @@ func NewDatabase() (*gorm.DB, error) {
 		return nil, err
 	}
 
-	// Auto-migrate all domain models
-	if err := db.AutoMigrate(&authCore.Auth{}, &userCore.User{}); err != nil {
-		return nil, fmt.Errorf("auto-migrate failed: %w", err)
-	}
 	return db, nil
 }
 

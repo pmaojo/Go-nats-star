@@ -23,7 +23,7 @@ jobs:
 
     - name: Run vet
       run: |
-        go vet .
+        go vet ./...
 
     - name: Test
       run: go test -v ./...

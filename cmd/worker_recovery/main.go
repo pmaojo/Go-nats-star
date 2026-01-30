@@ -1,3 +1,4 @@
+// @kthulu:worker:recovery
 package main
 
 import (

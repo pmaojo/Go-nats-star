@@ -1,3 +1,4 @@
+// @kthulu:service:dispatcher
 package main
 
 import (

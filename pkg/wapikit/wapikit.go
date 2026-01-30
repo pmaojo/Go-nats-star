@@ -1,3 +1,4 @@
+// @kthulu:library:wapikit
 package wapikit
 
 import (

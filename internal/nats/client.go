@@ -1,3 +1,4 @@
+// @kthulu:infrastructure:nats
 package nats
 
 import (

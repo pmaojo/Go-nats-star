@@ -1,3 +1,4 @@
+// @kthulu:service:ingress
 package main
 
 import (

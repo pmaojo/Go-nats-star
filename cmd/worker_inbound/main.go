@@ -1,3 +1,4 @@
+// @kthulu:worker:inbound
 package main
 
 import (
