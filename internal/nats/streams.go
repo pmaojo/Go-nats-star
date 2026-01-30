@@ -40,6 +40,7 @@ func EnsureStreams(js jetstream.JetStream) error {
 		Name:     StreamOutboundRetry,
 		Subjects: []string{SubjectOutboundRetry},
 		Storage:  jetstream.FileStorage,
+		Retention: jetstream.WorkQueuePolicy,
 		MaxMsgs:  100000, // Increased limit for production safety
 	})
 	if err != nil {
