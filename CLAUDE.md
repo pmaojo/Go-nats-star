@@ -4,55 +4,62 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is `go-starter`, a minimal Go template repository for creating new Go projects. The codebase is intentionally simple with just a basic "Hello World" main.go file.
+This is `whatsapp-arch`, a high-performance, hybrid architecture for WhatsApp messaging using **Go (Golang)** and **NATS JetStream**. It consists of decoupled microservices (Ingress, Dispatcher, Workers).
 
 ## Essential Commands
 
-### Testing
-```bash
-go test -v ./...
-```
-
-### Code Quality
-```bash
-go vet .
-```
-
-### Static Analysis
-The project uses staticcheck for static analysis. Install and run locally:
-```bash
-go install honnef.co/go/tools/cmd/staticcheck@2023.1.2
-staticcheck ./...
-```
-
-### Vulnerability Scanning
-Uses govulncheck for vulnerability scanning:
-```bash
-go install golang.org/x/vuln/cmd/govulncheck@latest
-govulncheck ./...
-```
-
 ### Building
 ```bash
-go build -o main .
+make build
+# Builds all services to bin/ directory:
+# - bin/ingress
+# - bin/dispatcher
+# - bin/worker_inbound
+# - bin/worker_recovery
+# - bin/simulation
 ```
 
 ### Running
 ```bash
-go run .
+make run
+# Starts the entire stack using Docker Compose
+```
+
+### Testing
+```bash
+go test -v ./tests/...
+```
+
+### Benchmarking / Simulation
+```bash
+make bench
+# Runs the default simulation scenario
+
+# Custom Aggressive Benchmark (Stress Mode)
+./bin/simulation -mode stress -rps 2000 -duration 30s
+```
+
+### Code Quality
+```bash
+make lint
+make fmt
+```
+
+### Dependencies
+```bash
+make deps
 ```
 
 ## Architecture
 
-This is a minimal Go starter template with:
-- `main.go`: Simple "Hello World" application entry point
-- `go.mod`: Module definition targeting Go 1.19
-- `.github/workflows/ci-pipeline.yml`: CI pipeline with build, test, vet, staticcheck, and vulnerability scanning
+- **Ingress** (`cmd/ingress`): Receives Webhooks, publishes to `whatsapp.inbound`.
+- **Dispatcher** (`cmd/dispatcher`): Sends messages. Fast path (HTTP) -> Fallback (NATS `whatsapp.outbound.retry`).
+- **Inbound Worker** (`cmd/worker_inbound`): Processes inbound messages.
+- **Recovery Worker** (`cmd/worker_recovery`): Retries failed outbound messages.
 
-## CI/CD Pipeline
-
-The GitHub Actions workflow runs on push/PR to main and includes:
-1. **build** job: `go vet` and `go test -v ./...`
-2. **static-checks** job: staticcheck and govulncheck vulnerability scanning
-
-Go version is configured as 1.19 in both go.mod and CI pipeline.
+## Project Structure
+- `cmd/`: Application entrypoints.
+- `internal/nats`: NATS infrastructure code.
+- `pkg/wapikit`: Mock WhatsApp API library.
+- `tests/`: Integration tests.
+- `Makefile`: Build and run automation.

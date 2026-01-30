@@ -1,18 +1,25 @@
-# whatsapp-arch Makefile
+.PHONY: build test run clean docker-up docker-down migrate bench
 
-.PHONY: build test run clean docker-up docker-down migrate
-
-# Build the application
+# Build all microservices
 build:
-	go build -o bin/server cmd/server/main.go
+	@mkdir -p bin
+	go build -o bin/ingress cmd/ingress/main.go
+	go build -o bin/dispatcher cmd/dispatcher/main.go
+	go build -o bin/worker_inbound cmd/worker_inbound/main.go
+	go build -o bin/worker_recovery cmd/worker_recovery/main.go
+	go build -o bin/simulation cmd/simulation/main.go
 
 # Run tests
 test:
-	go test ./...
+	go test -v ./...
 
-# Run the application
+# Run the application stack using Docker Compose
 run:
-	go run cmd/server/main.go
+	docker-compose up --build
+
+# Run the benchmark simulation (default scenario)
+bench: build
+	./bin/simulation
 
 # Clean build artifacts
 clean:
@@ -26,10 +33,6 @@ docker-up:
 docker-down:
 	docker-compose down
 
-# Run database migrations
-migrate:
-	go run cmd/migrate/main.go
-
 # Install dependencies
 deps:
 	go mod download
@@ -42,7 +45,3 @@ fmt:
 # Lint code
 lint:
 	golangci-lint run
-
-# Development setup
-dev: deps docker-up migrate
-	@echo "Development environment ready!"
